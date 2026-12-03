@@ -1,0 +1,13 @@
+# Ensure storageClassName matches a name from kubectl get storageclass.
+# Apply before creating the Postgres StatefulSet.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+    name: data-postgres-0
+    namespace: bank-demo
+spec:
+    storageClassName: vsan-default-storage-policy
+    accessModes: ["ReadWriteOnce"]
+    resources:
+        requests:
+            storage: 1Gi

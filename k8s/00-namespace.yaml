@@ -1,4 +1,4 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-    name: testbed-5h77r
+    name: bank-demo

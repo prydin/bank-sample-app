@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
     name: frontend
-    namespace: bank
+    namespace: bank-demo
     labels:
         app: frontend
 spec:
@@ -15,22 +15,31 @@ spec:
             labels:
                 app: frontend
         spec:
+            securityContext:
+                runAsNonRoot: true
+                runAsUser: 101
+                seccompProfile:
+                    type: RuntimeDefault
             containers:
                 - name: frontend
-                  image: bank-frontend:latest
+                  image: depot.kube-system.svc/bank-demo/bank-frontend:latest
                   imagePullPolicy: IfNotPresent
+                  securityContext:
+                      allowPrivilegeEscalation: false
+                      capabilities:
+                          drop: ["ALL"]
                   ports:
-                      - containerPort: 80
+                      - containerPort: 8080
                   readinessProbe:
                       httpGet:
                           path: /
-                          port: 80
+                          port: 8080
                       initialDelaySeconds: 3
                       periodSeconds: 5
                   livenessProbe:
                       httpGet:
                           path: /
-                          port: 80
+                          port: 8080
                       initialDelaySeconds: 15
                       periodSeconds: 20
                   resources:
@@ -45,12 +54,12 @@ apiVersion: v1
 kind: Service
 metadata:
     name: frontend
-    namespace: bank
+    namespace: bank-demo
 spec:
-    type: ClusterIP
+    type: LoadBalancer
     selector:
         app: frontend
     ports:
         - port: 80
-          targetPort: 80
+          targetPort: 8080
           name: http

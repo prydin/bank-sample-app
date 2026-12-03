@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
     name: backend
-      #    namespace: bank
+    namespace: bank-demo
     labels:
         app: backend
 spec:
@@ -15,10 +15,19 @@ spec:
             labels:
                 app: backend
         spec:
+            securityContext:
+                runAsNonRoot: true
+                runAsUser: 1000
+                seccompProfile:
+                    type: RuntimeDefault
             containers:
                 - name: backend
-                  image: bank-backend:latest
+                  image: depot.kube-system.svc/bank-demo/bank-backend:latest
                   imagePullPolicy: IfNotPresent
+                  securityContext:
+                      allowPrivilegeEscalation: false
+                      capabilities:
+                          drop: ["ALL"]
                   ports:
                       - containerPort: 4000
                   env:
@@ -55,7 +64,7 @@ apiVersion: v1
 kind: Service
 metadata:
     name: backend
-    namespace: bank
+    namespace: bank-demo
 spec:
     type: ClusterIP
     selector:

@@ -140,6 +140,8 @@ dist
 kubeconfig
 kubeconfig.*
 *.kubeconfig
+k8s/harbor.env
+k8s/vks.kubeconfig
 
 # Disk images
 *.ova
