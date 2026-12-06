@@ -1,7 +1,11 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Landmark, Bell, UserCircle2 } from 'lucide-react';
+import { TransferDialog } from './TransferDialog';
 
 export function Header() {
+    const [transferOpen, setTransferOpen] = useState(false);
+
     return (
         <header className="bg-brand-800 text-white">
             <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
@@ -11,7 +15,13 @@ export function Header() {
                 </Link>
                 <nav className="hidden gap-6 text-sm font-medium text-brand-100 md:flex">
                     <Link to="/" className="hover:text-white">Accounts</Link>
-                    <a className="cursor-not-allowed opacity-60" title="Demo only">Transfers</a>
+                    <button
+                        type="button"
+                        onClick={() => setTransferOpen(true)}
+                        className="font-medium hover:text-white"
+                    >
+                        Transfers
+                    </button>
                     <a className="cursor-not-allowed opacity-60" title="Demo only">Payments</a>
                     <a className="cursor-not-allowed opacity-60" title="Demo only">Cards</a>
                 </nav>
@@ -23,6 +33,7 @@ export function Header() {
                     </div>
                 </div>
             </div>
+            <TransferDialog open={transferOpen} onClose={() => setTransferOpen(false)} />
         </header>
     );
 }

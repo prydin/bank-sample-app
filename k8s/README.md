@@ -19,14 +19,16 @@ Self-contained manifests for running the app in any Kubernetes cluster (minikube
 
 The Deployments reference `depot.kube-system.svc/bank-demo/bank-backend:latest`
 and `depot.kube-system.svc/bank-demo/bank-frontend:latest`, with
-`imagePullPolicy: IfNotPresent`. These references require a cluster configured
+`imagePullPolicy: Always`. These references require a cluster configured
 to resolve and trust that registry, and images pushed with the `latest` tag.
 For local clusters without that registry, change the Deployment image fields to
 `bank-backend:latest` and `bank-frontend:latest` before applying the manifests.
 The frontend image must be rebuilt from `Dockerfile.prod` after changing its
 container port or runtime user; the Service continues to expose port 80.
-Use a new image tag when updating a cluster so that nodes do not reuse an old
-cached `latest` image.
+The pull policy checks the registry whenever a pod starts, rather than reusing
+a stale cached `latest` image. Pushing an image alone does not restart running
+pods. Prefer a unique image tag for each build and update the Deployment image
+references to that tag.
 
 ```powershell
 # From repo root
@@ -88,6 +90,52 @@ fields in `20-backend.yaml` / `30-frontend.yaml` accordingly (or use
 when configured). If the Harbor project is private, also create an image pull
 secret for the pull registry address in the `bank-demo` namespace and reference
 it from the Deployments.
+
+### Updating an existing deployment
+
+The build-and-push script only builds and pushes images; it does not deploy
+them or edit the manifests. Its default Git-SHA tag is not `latest`, and
+uncommitted source changes do not change that default tag.
+
+Use a new, explicit tag for each build, then run the two `kubectl set image`
+commands printed by the script. Wait for both rollouts:
+
+```sh
+./k8s/build-and-push.sh transfers-v1
+# Run the backend and frontend "kubectl set image" commands printed above.
+kubectl -n bank-demo rollout status deployment/backend
+kubectl -n bank-demo rollout status deployment/frontend
+```
+
+Also update the `image:` fields in the manifests to those printed pull-image
+references if you will apply the manifests again; otherwise a later apply
+will restore their previous tags.
+
+Alternatively, to keep using the manifests' `latest` references, explicitly
+build that tag, apply the manifests, and restart both Deployments:
+
+```sh
+./k8s/build-and-push.sh latest
+kubectl apply -f k8s/20-backend.yaml -f k8s/30-frontend.yaml
+kubectl -n bank-demo rollout restart deployment/backend deployment/frontend
+kubectl -n bank-demo rollout status deployment/backend
+kubectl -n bank-demo rollout status deployment/frontend
+```
+
+This requires the configured Harbor project and pull registry to match the
+manifests. Deleting and recreating Deployments is unnecessary; do not delete
+Postgres or its PVC to update the application.
+
+If the UI is still old, check the deployed tags and resolved image digests:
+
+```sh
+kubectl -n bank-demo get deployment backend frontend -o wide
+kubectl -n bank-demo get pods -o custom-columns='NAME:.metadata.name,IMAGE:.spec.containers[*].image,IMAGE_ID:.status.containerStatuses[*].imageID'
+kubectl -n bank-demo get service frontend
+```
+
+Confirm the browser is using that frontend Service address, then hard-refresh
+the page. The Transfers navigation item is visible at desktop widths.
 
 ### Harbor with a self-signed certificate
 

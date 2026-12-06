@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { accountsRouter } from './routes/accounts.js';
 import { transactionsRouter } from './routes/transactions.js';
+import { transfersRouter } from './routes/transfers.js';
 
 const app = express();
 
@@ -12,6 +13,7 @@ app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
 app.use('/api/accounts', accountsRouter);
 app.use('/api', transactionsRouter);
+app.use('/api', transfersRouter);
 
 app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     console.error(err);

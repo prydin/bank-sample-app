@@ -26,10 +26,28 @@ async function getJson<T>(url: string): Promise<T> {
     return res.json() as Promise<T>;
 }
 
+export interface TransferRequest {
+    fromAccountId: number;
+    toAccountId: number;
+    amountCents: number;
+}
+
 export const api = {
     listAccounts: () => getJson<Account[]>('/api/accounts'),
     getAccount: (id: number) => getJson<Account>(`/api/accounts/${id}`),
     listTransactions: (id: number) => getJson<Transaction[]>(`/api/accounts/${id}/transactions`),
+    transfer: async (req: TransferRequest): Promise<{ accounts: Account[] }> => {
+        const res = await fetch('/api/transfers', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(req),
+        });
+        if (!res.ok) {
+            const body = (await res.json().catch(() => null)) as { error?: string } | null;
+            throw new Error(body?.error ?? `Request failed: ${res.status}`);
+        }
+        return res.json();
+    },
 };
 
 export function formatMoney(cents: number, currency = 'USD'): string {

@@ -23,7 +23,7 @@ spec:
             containers:
                 - name: frontend
                   image: depot.kube-system.svc/bank-demo/bank-frontend:latest
-                  imagePullPolicy: IfNotPresent
+                  imagePullPolicy: Always
                   securityContext:
                       allowPrivilegeEscalation: false
                       capabilities:
